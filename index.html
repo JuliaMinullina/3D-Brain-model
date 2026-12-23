@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Атлас мозга</title>
+<meta name="claude:search" content="Интерактивный 3D-атлас мозга человека для изучения анатомии и нейропсихологии по Лурия, Хомской и Зейгарник. Модель можно вращать, делать прозрачной, разрезать, включать слои и подборки: три блока, факторы, речь и афазии, гнозис и праксис, проводящие пути. По клику открывается теория: функция, симптомы, пробы и источник. Нейропсихологический атлас, brain atlas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --page:light-dark(#e9edf2,#0e1217);--bg:light-dark(#ffffff,#181e26);--stage:light-dark(#dde4ec,#0f141a);--stage2:light-dark(#ffffff,#28323e);--grid:light-dark(#5b7a9a1f,#8fb4dc14);
+ --ink:light-dark(#121a24,#eef3f8);--soft:light-dark(#566372,#a3b0be);--line:light-dark(#dbe2ea,#2d3744);--fill:light-dark(#eef2f6,#232c37);
+ --hover:light-dark(#eaf1fb,#26313f);--acc:light-dark(#0b57d0,#7db2ff);--accbg:light-dark(#0b5fe6,#2368d8);--now:light-dark(#eaf2ff,#1b2a40);--shade:0 1px 2px #0f2a4a14,0 6px 22px #0f2a4a12}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Onest",system-ui,sans-serif;display:grid;grid-template:auto auto minmax(0,1fr)/310px minmax(0,1fr) 390px;gap:0 10px;padding:0 10px 10px;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}
+a{color:var(--acc)}
+[hidden]{display:none!important}
+
+header{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:10px 6px 6px}
+h1{font-size:21px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+#find{position:relative;flex:1;max-width:520px}
+#q{width:100%;height:44px;border:1px solid transparent;border-radius:12px;background:var(--bg);padding:0 16px;font-size:16px;box-shadow:var(--shade)}
+#q:focus{border-color:var(--acc);outline:0}
+#hits{position:absolute;inset:48px 0 auto;z-index:30;max-height:60vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0f2a4a33}
+#hits button{display:block;width:100%;padding:9px 14px;min-height:44px}
+#hits button:hover,#hits button.on{background:var(--hover)}
+#hits small,.item small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+#hits p{padding:12px 14px;color:var(--soft)}
+#toTheory,#reset{height:44px;padding:0 16px;border-radius:12px;background:var(--bg);box-shadow:var(--shade);font-weight:500;white-space:nowrap}
+#toTheory{margin-left:auto}#toTheory:hover,#reset:hover{color:var(--acc)}
+#reset{position:absolute;right:14px;top:14px;z-index:3;height:44px;color:var(--acc)}
+
+#modes{grid-column:1/-1;display:flex;gap:2px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+#modes button{flex:none;height:44px;padding:0 13px;color:var(--soft);border-radius:12px;white-space:nowrap}
+#modes button:hover{color:var(--ink);background:var(--bg)}
+#modes [aria-pressed=true]{color:#fff!important;font-weight:500;background:var(--accbg)!important}
+
+aside{background:var(--bg);border-radius:16px;box-shadow:var(--shade);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#right{padding:18px 22px 40px}
+#tabs{position:sticky;top:0;z-index:2;display:flex;background:var(--bg);padding:12px 14px 8px}
+#tabs::before{content:'';position:absolute;inset:12px 14px 8px;border-radius:12px;background:var(--fill)}
+#tabs button{position:relative;flex:1;height:44px;text-align:center;border-radius:12px;color:var(--soft)}
+#tabs [aria-pressed=true]{background:var(--bg);color:var(--acc);font-weight:600;box-shadow:0 1px 4px #0f2a4a2b;border:3px solid var(--fill)}
+.pane{padding:4px 14px 30px}
+.pane>p{padding:4px 8px 6px;color:var(--soft);font-size:14px}
+.pane h3{font-size:14px;font-weight:600;padding:16px 8px 4px}
+.item{display:block;width:100%;padding:8px;min-height:44px;border-radius:10px;line-height:1.35}
+.item:hover{background:var(--hover)}
+.item[aria-current=true]{background:var(--accbg);color:#fff}
+.item[aria-current=true] small{color:#dbe8ff}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;padding:2px 8px;cursor:pointer;border-radius:8px}
+.check:hover{background:var(--hover)}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--accbg);flex:none}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+.links button{color:var(--acc);padding:4px 8px;min-height:36px}
+
+#stage{position:relative;border-radius:16px;box-shadow:var(--shade);background:linear-gradient(var(--grid) 1px,transparent 1px) 50% 50%/40px 40px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 50% 50%/40px 40px,radial-gradient(circle at 50% 42%,var(--stage2),var(--stage) 85%);overflow:hidden;display:flex;flex-direction:column}
+#view{position:relative;flex:1;min-height:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;max-width:180px;padding:3px 9px;border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.3;font-weight:500;box-shadow:0 2px 10px #0f2a4a2e;border-left:5px solid;will-change:transform}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:var(--ink);stroke:var(--ink);stroke-width:1.5}#lines circle{stroke:var(--bg);stroke-width:2}
+.lab.num{border:0;padding:0 5px;font-weight:600;border-radius:9px;opacity:.92}
+#legend{position:absolute;left:8px;top:10px;max-height:calc(100% - 44px);overflow:auto;scrollbar-width:none;display:grid;justify-items:start;font-size:13px}
+#legend span,#legend button{display:flex;align-items:center;gap:8px;padding:2px 8px;border-radius:7px}#legend button{min-height:26px;max-width:212px;line-height:1.25;text-align:left}#legend .dot{flex:none}#legend button:hover{background:var(--bg);color:var(--acc)}
+.row{display:flex;align-items:center}.row .check{flex:1}
+.fold{flex:none;display:flex;align-items:center;gap:4px;min-height:40px;padding:0 8px;border-radius:10px;color:var(--soft);font-size:13px}.fold:hover{background:var(--hover);color:var(--acc)}.fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.set{display:block;width:100%;padding:10px 12px;margin-top:6px;border-radius:12px;background:var(--fill);line-height:1.35}.set:hover{background:var(--hover)}.set b{display:block;font-weight:600}.set small{display:block;color:var(--soft);font-size:13px}
+.set[aria-pressed=true]{background:var(--accbg);color:#fff}.set[aria-pressed=true] small{color:#dbe8ff}
+.in{margin:4px 0 8px 12px;padding-left:6px;border-left:2px solid var(--line)}
+.pick{display:flex;gap:10px}.pick .dot{margin-top:4px}
+#where{position:absolute;left:16px;bottom:8px;font-size:13px;color:var(--soft);text-align:right;pointer-events:none}
+#tip{position:fixed;z-index:40;pointer-events:none;max-width:280px;background:var(--ink);color:var(--bg);padding:7px 11px;border-radius:7px;font-size:14px;line-height:1.35}
+#tip small{display:block;font-size:13px;opacity:.8}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;padding:20px}
+#load progress{width:240px;margin:auto;accent-color:var(--accbg)}
+
+#bar{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 16px 10px;background:var(--bg);border-top:1px solid var(--line);align-items:center}
+.ctl{display:flex;align-items:center;gap:8px;font-size:14px}
+.ctl>b{font-weight:500;color:var(--soft)}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:3px}
+.seg button{height:36px;padding:0 9px;font-size:14px;border-radius:8px}
+.seg button:hover{color:var(--acc)}
+.seg [aria-pressed=true]{background:var(--bg);color:var(--acc);font-weight:600;box-shadow:0 1px 4px #0f2a4a2b}
+input[type=range]{accent-color:var(--accbg);height:36px;width:130px;margin:0}
+
+#right h2{font-size:25px;line-height:1.15;font-weight:600;letter-spacing:-.01em;margin:2px 0 4px;text-wrap:balance}
+#right .kind{color:var(--acc);font-weight:600;font-size:14px}
+#right .sub{color:var(--soft);margin-bottom:12px}
+#right h3{font-size:15px;font-weight:600;margin:18px 0 4px}
+#right ul{padding-left:18px}
+#right li{margin:4px 0}
+#right li::marker{color:var(--soft)}
+#back{color:var(--acc);height:36px;margin:-8px 0 2px}
+.part{display:flex;gap:9px;align-items:baseline;margin:3px 0;font-size:14px}
+.part .dot{transform:translateY(1px)}
+.lr{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px;font-size:14px}
+.lr b{display:block;font-weight:600}
+.now{background:var(--now);padding:12px 14px;border-radius:12px;margin-top:18px;font-size:14px}
+.now h3{margin:0 0 2px!important}
+.src{font-size:13px;color:var(--soft)}
+.src p{margin:3px 0}
+.go{display:flex;flex-wrap:wrap;gap:6px}
+.go button{background:var(--fill);border-radius:10px;padding:6px 11px;min-height:38px;font-size:14px;line-height:1.3}
+.go button:hover{background:var(--hover);color:var(--acc)}
+.term{display:inline;border-bottom:1px dotted var(--acc);cursor:help}
+.art p+p{margin-top:10px}
+dl{margin:0}dt{font-weight:600;margin-top:10px}dd{margin:0;color:var(--soft);font-size:14px}
+
+#tabInfo{display:none}
+/* Ноутбуки с небольшим экраном: уже боковые панели, компактное управление */
+@media(max-width:1500px){
+ body{grid-template-columns:290px minmax(0,1fr) 350px}
+ #modes button{font-size:14px;padding:0 9px}
+ #bar{gap:4px 14px;padding:6px 12px 8px}.ctl{font-size:13px;gap:6px}.seg button{font-size:13px;padding:0 7px}input[type=range]{width:96px}
+ .ctl:has(#views)>b,.ctl:has(#hemi)>b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #right{padding-inline:18px}
+}
+@media(max-width:1340px){body{grid-template-columns:262px minmax(0,1fr) 322px}#right{padding-inline:16px}#right h2{font-size:22px}}
+@media(max-width:1340px){#bar{gap:4px 10px;padding-inline:8px}.seg button{padding:0 6px}input[type=range]{width:80px}}
+@media(max-width:1240px){#modes button{padding:0 5px}}
+@media(max-width:1160px){#modes button{padding:0 9px}#modes{flex-wrap:wrap;gap:2px;padding:2px 0 8px}#modes button{height:38px}}
+@media(max-height:760px){header{padding-top:6px}#modes{padding-bottom:6px}.seg button{height:32px}#right{padding-top:14px}}
+/* Планшет горизонтально и узкое окно: одна боковая панель с третьей вкладкой «Описание» */
+@media(min-width:700px) and (max-width:1180px) and (min-height:500px) and (orientation:landscape){
+ body{grid-template:auto auto auto minmax(0,1fr)/330px minmax(0,1fr)}
+ #left{display:contents}
+ #tabs{grid-area:3/1;position:relative;border-radius:16px 16px 0 0}#tabInfo{display:block}
+ .pane,#right{grid-area:4/1;background:var(--bg);border-radius:0 0 16px 16px;box-shadow:var(--shade);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;clip-path:inset(0 -24px -24px)}
+ #stage{grid-area:3/2/5/3}
+ body[data-side=info] .pane,body[data-side=nav] #right{display:none}
+ #right{padding-top:10px}
+}
+/* Планшет вертикально: модель сверху, под ней подборки и описание рядом */
+@media(min-width:700px) and (max-width:1180px) and (orientation:portrait){
+ body{grid-template:auto auto minmax(0,1.15fr) minmax(0,1fr)/minmax(260px,37%) minmax(0,1fr);row-gap:0}
+ #stage{grid-area:3/1/4/3;margin-bottom:10px}#left{grid-area:4/1}#right{grid-area:4/2}
+}
+/* Палец крупнее курсора */
+@media(pointer:coarse){.seg button{height:40px}.check,.fold{min-height:44px}#legend button{min-height:34px}input[type=range]{height:40px}#back{height:44px}.links button,.go button{min-height:44px}#cutFlip{height:44px!important}}
+@media(max-width:699px),(max-height:499px) and (max-width:1000px){
+ body{display:block;overflow:auto;height:auto}html{height:auto}
+ header{flex-wrap:wrap;gap:8px 12px;padding:8px 6px 0}#find{order:3;flex-basis:100%;max-width:none}
+ #stage{height:66vh;min-height:430px;position:relative}
+ body{gap:10px;padding:0 8px 8px}#stage,#modes,aside,header{flex:none}#left,#right{overflow:visible}#right{padding:18px 16px 24px}
+ #tabs{position:relative}
+ body{display:flex;flex-direction:column}#right{order:4}#left{order:5}#stage{order:3}header{order:1}#modes{order:2}
+ #bar{flex-wrap:nowrap;overflow-x:auto}.ctl{flex:none}.seg button{height:44px;flex:none}input[type=range]{height:44px}
+ #right h2{font-size:23px}#legend{left:2px;top:6px}#where{display:none}#reset{top:auto;bottom:10px;right:10px}.lab{max-width:128px;padding:2px 6px}
+}
+</style>
+</head>
+<body data-side="nav">
+<header>
+ <h1>Атлас мозга</h1>
+ <div id="find"><input id="q" type="search" autocomplete="off" placeholder="Найти зону, поле, симптом или термин" aria-label="Поиск по атласу"><div id="hits" hidden></div></div>
+ <button id="toTheory">Теория и термины</button>
+</header>
+<nav id="modes" aria-label="Подборки"></nav>
+<aside id="left" aria-label="Содержание подборки и слои">
+ <div id="tabs"><button id="tabMode" aria-pressed="true">Подборки</button><button id="tabLayers" aria-pressed="false">Слои</button><button id="tabInfo" aria-pressed="false">Описание</button></div>
+ <div class="pane" id="modePane"></div>
+ <div class="pane" id="layerPane" hidden></div>
+</aside>
+<main id="stage">
+ <div id="view">
+  <button id="reset" title="Вернуть исходный вид: вся модель, доли, без срезов и выделений">Сбросить всё</button>
+  <canvas id="c" tabindex="0" aria-label="Трёхмерная модель мозга. Вращение мышью или стрелками."></canvas>
+  <svg id="lines" aria-hidden="true"></svg><div id="labels"></div><div id="legend"></div><div id="where"></div>
+  <div id="load"><b id="loadText">Загружается модель мозга</b><progress id="prog" max="100" value="0"></progress></div>
+ </div>
+ <div id="bar">
+  <div class="ctl"><b>Ракурс</b><div class="seg" id="views"></div></div>
+  <div class="ctl"><b>Полушария</b><div class="seg" id="hemi"></div></div>
+  <label class="ctl"><b>Прозрачность коры</b><input id="op" type="range" min="0" max="100" value="0"></label>
+  <div class="ctl"><b>Срез</b><div class="seg" id="cut"></div><input id="cutPos" type="range" min="0" max="100" value="50" aria-label="Положение среза" hidden><button id="cutFlip" hidden style="color:var(--acc);height:36px">Другая сторона</button></div>
+ </div>
+</main>
+<aside id="right" aria-live="polite" aria-label="Описание"></aside>
+<div id="tip" hidden role="tooltip"></div>
+<script src="data-cards.js"></script>
+<script src="data-base.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

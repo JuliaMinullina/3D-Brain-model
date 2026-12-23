@@ -1,0 +1,9 @@
+node_modules/
+tools/*.v
+tools/*.i
+tools/*.o
+tools/*.npz
+tools/*.bin
+tools/meta.json
+tools/package-lock.json
+.DS_Store
